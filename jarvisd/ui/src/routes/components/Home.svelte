@@ -1234,24 +1234,27 @@
     /* «Открыть плеер» уже есть кнопкой ниже */
     .hw-body > :global(.music-panel .np[data-state="idle"] .open-player) { display: none !important; }
   }
-  /* Широкий плеер: обложка слева на всю высоту, остальное справа */
+  /* Широкий плеер: обложка слева, остальное справа. Обложка не выше карточки и оставляет тексту с кнопками 262px. */
   @container hw (min-height: 255px) and (aspect-ratio >= 3/2) {
-    .hw-body > :global(.music-panel .np) { padding-left: calc(100cqh + 4px) !important; justify-content: center !important; }
+    .hw-body > :global(.music-panel .np) {
+      --np-cover: clamp(96px, 100cqw - 320px, 100cqh - 36px);
+      padding-left: calc(var(--np-cover) + 40px) !important; justify-content: center !important;
+    }
     .hw-body > :global(.music-panel .np .mu-top) {
       grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "info open" !important;
       margin: 0 !important; flex: none !important; container: none !important;
     }
     .hw-body > :global(.music-panel .np[data-cover="full"] .open-player) { position: absolute !important; z-index: 1; top: 10px; right: 10px; }
     .hw-body > :global(.music-panel .np .cover) {
-      position: absolute; inset: 18px auto 18px 18px; width: auto !important; height: auto;
+      position: absolute; inset: calc(50% - var(--np-cover) / 2) auto auto 18px; width: var(--np-cover) !important; height: var(--np-cover);
       border-radius: clamp(14px, 5cqh, 24px) !important;
     }
     .hw-body > :global(.music-panel .np .cover .ic) { width: 25%; height: 25%; stroke-width: 1; }
     .hw-body > :global(.music-panel .np .np-title) { font-size: clamp(19px, 8cqh, 30px) !important; }
     .hw-body > :global(.music-panel .np .np-artist) { font-size: clamp(13px, 5cqh, 17px) !important; }
-    .hw-body > :global(.music-panel .np[data-cover="full"]) { padding-left: calc(100cqh - 24px) !important; }
+    .hw-body > :global(.music-panel .np[data-cover="full"]) { padding-left: min(100cqh - 24px, 100cqw - 280px) !important; }
     .hw-body > :global(.music-panel .np[data-cover="full"] .cover) {
-      z-index: -1; inset: 0 auto 0 0; border-radius: 0 !important; box-shadow: none; transform: none !important;
+      z-index: -1; inset: 0 auto 0 0; width: auto !important; height: auto; border-radius: 0 !important; box-shadow: none; transform: none !important;
       -webkit-mask-image: linear-gradient(to right, #000 22%, rgb(0 0 0 / .9) 36%, rgb(0 0 0 / .66) 52%, rgb(0 0 0 / .36) 68%, rgb(0 0 0 / .12) 84%, transparent);
       mask-image: linear-gradient(to right, #000 22%, rgb(0 0 0 / .9) 36%, rgb(0 0 0 / .66) 52%, rgb(0 0 0 / .36) 68%, rgb(0 0 0 / .12) 84%, transparent);
     }

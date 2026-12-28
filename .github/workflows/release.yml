@@ -51,9 +51,11 @@ jobs:
           - runner: macos-15-intel
             asset: darwin-amd64
             bin: jarvis-setup
-          - runner: macos-15
+          # Mac на Apple Silicon у GitHub часто заняты, а Xcode на Mac с Intel собирает и под них.
+          - runner: macos-15-intel
             asset: darwin-arm64
             bin: jarvis-setup
+            target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +66,8 @@ jobs:
       - run: npm ci
       - run: npm run build:installer
       - run: rustup update stable
+      - if: matrix.target
+        run: rustup target add ${{ matrix.target }}
       - if: matrix.runner == 'ubuntu-latest'
         run: cargo test --locked -p jarvis-setup
         working-directory: jarvis
@@ -71,9 +75,10 @@ jobs:
         run: |
           export JARVIS_VERSION="${GITHUB_REF_NAME#v}" JARVIS_REPO="$GITHUB_REPOSITORY"
           cd jarvis
-          cargo build --locked --release -p jarvis-setup
+          target="${{ matrix.target }}"
+          cargo build --locked --release -p jarvis-setup ${target:+--target "$target"}
           mkdir -p ../build/setup
-          cp "target/release/${{ matrix.bin }}" "../build/setup/JarvisSetup-${{ matrix.asset }}"
+          cp "target/${target:+$target/}release/${{ matrix.bin }}" "../build/setup/JarvisSetup-${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
         with:
           name: setup-${{ matrix.asset }}

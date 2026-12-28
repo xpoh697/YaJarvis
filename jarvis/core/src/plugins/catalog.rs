@@ -19,13 +19,13 @@ pub fn official_url(path: &str) -> String {
 fn official_url_at(reference: &str, path: &str) -> String {
     format!(
         "https://raw.githubusercontent.com/{}/{reference}/plugins/{path}",
-        crate::DEFAULT_REPO
+        crate::PLUGINS_REPO
     )
 }
 
 /// Каждый официальный плагин — свой репозиторий у владельца ядра: `newfpv/yajarvis-plugin-<id>`.
 pub fn official_source(id: &str) -> String {
-    let owner = crate::DEFAULT_REPO.split('/').next().unwrap_or("newfpv");
+    let owner = crate::PLUGINS_REPO.split('/').next().unwrap_or("newfpv");
     format!("{owner}/yajarvis-plugin-{id}")
 }
 
@@ -124,7 +124,7 @@ fn official_items(index: &Value) -> Result<Vec<Value>, String> {
         // Исходники и релизы — в собственном репозитории плагина.
         let source = official_source(id);
         item["official"] = true.into();
-        item["repo"] = crate::DEFAULT_REPO.into();
+        item["repo"] = crate::PLUGINS_REPO.into();
         item["homepage"] = format!("{}/{source}", github_web()).into();
         item["source"] = source.into();
         if item["author"].is_null() {
@@ -225,7 +225,7 @@ async fn fetch_official() -> Result<Vec<Value>, String> {
 pub const OFFICIAL_TOPIC: &str = "yajarvis-official-plugin";
 
 async fn official_repos(api_base: &str) -> Result<Value, String> {
-    let owner = crate::DEFAULT_REPO.split('/').next().unwrap_or("newfpv");
+    let owner = crate::PLUGINS_REPO.split('/').next().unwrap_or("newfpv");
     crate::net::get_json(&format!(
         "{}/search/repositories?per_page=100&q=topic%3A{OFFICIAL_TOPIC}+user%3A{owner}",
         api_base.trim_end_matches('/')
@@ -410,6 +410,7 @@ async fn fetch_community_from(
         .filter_map(|repo| {
             let full = repo["full_name"].as_str()?;
             if repo["archived"].as_bool() == Some(true)
+                || full.eq_ignore_ascii_case(crate::PLUGINS_REPO)
                 || full.eq_ignore_ascii_case(crate::DEFAULT_REPO)
             {
                 return None;
@@ -486,7 +487,7 @@ impl Host {
             let types = manifest.plugin_types();
             let mut item = serde_json::to_value(manifest).expect("module manifest");
             item["official"] = true.into();
-            item["repo"] = crate::DEFAULT_REPO.into();
+            item["repo"] = crate::PLUGINS_REPO.into();
             item["bundled"] = compiled.into();
             item["types"] = json!(types);
             items.push(item);
@@ -508,7 +509,7 @@ mod tests {
     fn official_plugins_come_from_their_own_repositories() {
         let items = official_items(&json!({"plugins":[{"id":"weather","kind":"lua","name":"Погода","version":"1.2.0"}]})).unwrap();
         assert_eq!(items[0]["source"], "newfpv/yajarvis-plugin-weather");
-        assert_eq!(items[0]["repo"], crate::DEFAULT_REPO);
+        assert_eq!(items[0]["repo"], crate::PLUGINS_REPO);
         assert!(valid_repo(items[0]["source"].as_str().unwrap()));
         assert_eq!(items[0]["author"], "YaJarvis");
     }
@@ -569,6 +570,11 @@ mod tests {
     fn official_url_defaults_to_main_and_skips_embedded_voice_engines() {
         if option_env!("JARVIS_CATALOG_REF").is_none() {
             assert!(official_url("index.json").ends_with("/main/plugins/index.json"));
+        }
+        // Сборка форка (JARVIS_REPO) берёт плагины там же, где и сборка автора.
+        if option_env!("JARVIS_PLUGINS_REPO").is_none() {
+            assert_eq!(official_source("weather"), "newfpv/yajarvis-plugin-weather");
+            assert!(official_url("index.json").contains("/newfpv/YaJarvis/"));
         }
         let mixed = json!({"plugins": [
             {"id": "chatgpt", "kind": "rust", "name": "ChatGPT"},
